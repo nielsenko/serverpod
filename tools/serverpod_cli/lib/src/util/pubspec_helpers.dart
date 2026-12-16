@@ -28,16 +28,23 @@ Future<Pubspec?> tryParsePubspecAt(String dir) async {
   return Pubspec.parse(await file.readAsString());
 }
 
+/// Returns the `pubspec.yaml` files below [dir], except those under
+/// [ignorePaths] or under a hidden directory such as `.git`, `.dart_tool` or
+/// `.jj`. Hidden directories hold tool state, like the checkouts of other
+/// revisions that `jj run` leaves behind, not packages of the repository.
 List<File> findPubspecsFiles(
   Directory dir, {
   List<String> ignorePaths = const [],
 }) {
   var pubspecFiles = <File>[];
-  for (var file in dir.listSync(recursive: true, followLinks: false)) {
-    if (shouldBeIgnored(file.path, ignorePaths)) continue;
+  for (var entity in dir.listSync(followLinks: false)) {
+    if (shouldBeIgnored(entity.path, ignorePaths)) continue;
 
-    if (file is File && p.basename(file.path) == 'pubspec.yaml') {
-      pubspecFiles.add(file);
+    var name = p.basename(entity.path);
+    if (entity is Directory && !name.startsWith('.')) {
+      pubspecFiles.addAll(findPubspecsFiles(entity, ignorePaths: ignorePaths));
+    } else if (entity is File && name == 'pubspec.yaml') {
+      pubspecFiles.add(entity);
     }
   }
 
