@@ -32,6 +32,61 @@ void main() {
     );
   });
 
+  test(
+    'Given a pubspec.yaml under a hidden directory in the searched directory, '
+    'when finding pubspec files, '
+    'then only the pubspec.yaml outside the hidden directory is returned.',
+    () {
+      var root = Directory.systemTemp.createTempSync('find_pubspecs_');
+      addTearDown(() => root.deleteSync(recursive: true));
+      var package = File(p.join(root.path, 'package', 'pubspec.yaml'))
+        ..createSync(recursive: true);
+      File(
+        p.join(root.path, '.jj', 'run', 'working_copy', 'pubspec.yaml'),
+      ).createSync(recursive: true);
+
+      var files = findPubspecsFiles(root);
+
+      expect(files.map((file) => file.path), [package.path]);
+    },
+  );
+
+  test(
+    'Given a pubspec.yaml under a hidden directory inside a package, '
+    'when finding pubspec files, '
+    'then only the package pubspec.yaml is returned.',
+    () {
+      var root = Directory.systemTemp.createTempSync('find_pubspecs_');
+      addTearDown(() => root.deleteSync(recursive: true));
+      var package = File(p.join(root.path, 'package', 'pubspec.yaml'))
+        ..createSync(recursive: true);
+      File(
+        p.join(root.path, 'package', '.dart_tool', 'cache', 'pubspec.yaml'),
+      ).createSync(recursive: true);
+
+      var files = findPubspecsFiles(root);
+
+      expect(files.map((file) => file.path), [package.path]);
+    },
+  );
+
+  test(
+    'Given a searched directory that is itself inside a hidden directory, '
+    'when finding pubspec files, '
+    'then the pubspec.yaml below the searched directory is returned.',
+    () {
+      var tempDir = Directory.systemTemp.createTempSync('find_pubspecs_');
+      addTearDown(() => tempDir.deleteSync(recursive: true));
+      var root = Directory(p.join(tempDir.path, '.hidden', 'repository'));
+      var package = File(p.join(root.path, 'package', 'pubspec.yaml'))
+        ..createSync(recursive: true);
+
+      var files = findPubspecsFiles(root);
+
+      expect(files.map((file) => file.path), [package.path]);
+    },
+  );
+
   group('shouldBeIgnored', () {
     test('should return true when path is within an ignorePath', () {
       var ignorePaths = [p.join('path', 'subdirectory')];
